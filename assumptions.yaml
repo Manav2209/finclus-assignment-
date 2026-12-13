@@ -18,6 +18,19 @@ pd_by_band:                    # ILLUSTRATIVE. The method is the claim, not thes
   D: 0.180
   E: 0.350
 
+stress_yield: 0.85             # assumption: stressed yield factor
+stress_price: 0.90             # assumption: stressed price factor
+stress_opex: 1.10              # assumption: stressed opex factor
+haircut_forced_sale: 0.25      # assumption: realisable security haircuts, summed
+haircut_time_to_recover: 0.10  # assumption
+haircut_legal_costs: 0.10      # assumption
+
+lgd_by_cover:                  # rule, not a regression (assumption table)
+  - { min_cover: 2.0, lgd: 0.25 }
+  - { min_cover: 1.5, lgd: 0.35 }
+  - { min_cover: 1.2, lgd: 0.50 }
+  - { min_cover: 0.0, lgd: 0.65 }
+
 miss_given_default: 0.40       # assumption: share of files that default
 lgd_given_that_default: 0.50   # assumption: loss given default used in halt test
 
