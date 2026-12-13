@@ -1,0 +1,7 @@
+# External rules. A row goes here only after the source was opened and read.
+# Fields: rule_id, quote, source_url, retrieved_on, issuer, applies_to, changes
+#
+# Status: EMPTY. No external rule is relied on by this build.
+# Every threshold in code is an assumption, listed in assumptions.yaml,
+# and labelled as internal policy or assumption. See README section 9.
+rules: []
