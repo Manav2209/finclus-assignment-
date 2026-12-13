@@ -16,7 +16,7 @@ def plain(x):
 
 
 def freeze(outcome, reason, gates, receipts, facts, numbers, halt, cps, flags, ledger_events,
-           model_versions_consulted, named_human, conflicts=()):
+           model_versions_consulted, named_human, conflicts=(), checks=()):
     if outcome in SIGNING_OUTCOMES and model_versions_consulted:
         raise RuntimeError("A model version was consulted on a recommendation. Refusing to freeze.")
 
@@ -29,6 +29,7 @@ def freeze(outcome, reason, gates, receipts, facts, numbers, halt, cps, flags, l
         "halt_p": halt["p_undetected"],
         "cps": cps,
         "conflicts": [(c["field"], c["resolution"]) for c in conflicts],
+        "checks": [(c["check_id"], c["state"], c["result"]) for c in checks],
     }
     digest = hashlib.sha256(json.dumps(hashed, sort_keys=True, default=str).encode()).hexdigest()
 
@@ -46,6 +47,7 @@ def freeze(outcome, reason, gates, receipts, facts, numbers, halt, cps, flags, l
         "named_human_required": named_human,
         "model_versions_consulted": model_versions_consulted,
         "conflicts": list(conflicts),
+        "checks": list(checks),
         "flags": flags,
         "ledger": ledger_events,
         "decision_hash": digest,

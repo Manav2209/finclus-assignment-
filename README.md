@@ -135,9 +135,10 @@ Monitoring after ship, not built: the share of receipts that are `not_performed`
 ## 11. Files
 
 - `assumptions.yaml`: every number the code uses, labelled.
-- `core/`: halt, financials, gates, bind, sources, decision, ledger, types.
+- `core/`: halt, financials, gates, bind, sources, checks, decision, ledger, types.
+- `core/checks.py`: the 23-row check table, evaluated on every run. Each row is `performed`, `not_performed` or `not_configured`, and its result is `clear`, `adverse` or `open`. A row is clear only when its evidence was performed. This lives in code, not `checks/registry.yaml`, so the table cannot drift from what the runner checks.
 - `agents/`: A1 to A4.
 - `swarm/run.py`: the phase-ordered runner.
 - `synthetic/generate.py`: the parameterised file generator. Presets live in `demo/presets.py`, not in decision code, and a test enforces that.
-- `tests/`: 45 tests, unittest, no network.
+- `tests/`: 54 tests, unittest, no network.
 - `demo/`: three commands for the recording.

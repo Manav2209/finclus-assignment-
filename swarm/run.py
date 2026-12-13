@@ -1,5 +1,6 @@
 from agents import a1_intake, a2_identity, a3_title, a4_techno
 from core.bind import bind_facts
+from core.checks import evaluate
 from core.decision import freeze
 from core.financials import (
     band_from_score, cover_ratio, dscr_stressed, expected_loss, gross_interest,
@@ -179,6 +180,7 @@ def run(case, a=None, extra_claims=()):
     numbers.setdefault("band", facts.get("band"))
 
     gate_list = [_gate_dict(gates.get(gid, GateResult(gid, SKIPPED))) for gid in GATE_IDS]
+    checks = evaluate(receipts, facts, set(gates), numbers, a)
 
     record = freeze(
         outcome=outcome,
@@ -194,5 +196,6 @@ def run(case, a=None, extra_claims=()):
         model_versions_consulted=[],
         named_human=a["named_human"],
         conflicts=conflicts,
+        checks=checks,
     )
     return record

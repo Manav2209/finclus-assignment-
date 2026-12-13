@@ -19,6 +19,14 @@ def show(title, record):
     missing = [r for r in record["receipts"] if r["state"] != "performed"]
     for r in missing:
         print(f"receipt : {r['check_id']} {r['state']} ({r['reason']})")
+    counts = {}
+    for c in record["checks"]:
+        counts[c["result"]] = counts.get(c["result"], 0) + 1
+    print(f"checks  : {len(record['checks'])} rows  clear={counts.get('clear', 0)} "
+          f"adverse={counts.get('adverse', 0)} open={counts.get('open', 0)}")
+    for c in record["checks"]:
+        if c["result"] != "clear":
+            print(f"  {c['check_id']:<28} {c['state']:<15} {c['result']:<8} {c['reason']}")
     print(f"tranche_released={record['tranche_released']}  signed_by={record['signed_by']}  "
           f"model_versions_consulted={record['model_versions_consulted']}")
     print(f"agents  : {[e['agent'] for e in record['ledger'] if e['event'] == 'agent_finished']}")
