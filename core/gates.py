@@ -50,8 +50,9 @@ def p2_identity(facts):
 def p3_collateral(facts):
     if facts.get("charge_undisclosed"):
         return GateResult("P3", FAIL, ["An existing charge is not disclosed."])
-    if facts.get("title_gap_years") is None or facts.get("subsidy_letter_present") is None:
-        return GateResult("P3", UNKNOWN, ["title or subsidy evidence not performed"])
+    missing = _need(facts, ["charge_undisclosed", "title_gap_years", "subsidy_letter_present"])
+    if missing:
+        return GateResult("P3", UNKNOWN, [f"not performed: {', '.join(missing)}"])
     cps = []
     if facts["title_gap_years"] > 0:
         cps.append("Produce the missing title link, or a possession opinion.")
