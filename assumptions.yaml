@@ -31,6 +31,7 @@ lgd_by_cover:                  # rule, not a regression (assumption table)
   - { min_cover: 1.2, lgd: 0.50 }
   - { min_cover: 0.0, lgd: 0.65 }
 
+p_undetected_timeout: 0.05     # assumption: chance an optional-source timeout hides a material fact
 miss_given_default: 0.40       # assumption: share of files that default
 lgd_given_that_default: 0.50   # assumption: loss given default used in halt test
 

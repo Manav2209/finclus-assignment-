@@ -12,6 +12,7 @@ CLEAN = {
     "subsidy_letter_present": True,
     "charge_undisclosed": False,
     "dscr_stressed": 1.50,
+    "project_cost_inr": 1_000_000,
 }
 
 

@@ -12,6 +12,7 @@ BASE_CLAIMS = [
     {"field": "title_gap_years", "value": 0, "evidence_class": "instrument"},
     {"field": "subsidy_letter_present", "value": True, "evidence_class": "instrument"},
     {"field": "dscr_stressed", "value": 1.50, "evidence_class": "derived"},
+    {"field": "project_cost_inr", "value": 1_000_000, "evidence_class": "derived"},
 ]
 
 
