@@ -126,7 +126,8 @@ Monitoring after ship, not built: the share of receipts that are `not_performed`
 
 ## 10. Where it broke
 
-- **Not built:** agent A5 (general conflict resolver), A6 (memo), supersession pointers, lineage-independence enforcement, the 23-row check registry, and the 6-minute recording.
+- **Not built:** agent A5 (general conflict resolver), A6 (memo), supersession pointers, lineage-independence enforcement, and the 6-minute recording.
+- **Check coverage:** every run prints the 23-row table. Three rows have no evidence path in this build (`beneficial_owner_named`, `encumbrance_search`, `insurance_noted`) and show as `not_configured`. The happy file still recommends sanction with those three open. That conflicts with the rule "auto-pass only when every check is clear". Open decision: enforce the rule (happy would halt) or relabel the rule. Do not present the happy demo as a clean 23/23.
 - **Assumptions doing the work:** the PD levels, the 0.05 timeout probability, the officer cost, the haircuts, the coupon and the subsidy. Change any of them and the bands and the halt move. The method is defended; the levels are not.
 - **Doc inconsistency:** the plan doc `03_M2_risk_halt.md` shows LGD 35% for bands A to C. The code uses the cover-based grid, which you approved. The plan doc needs updating before it is quoted.
 - **Weakest jobs:** calibration and the regulatory rulebook. For calibration I refused to fit and validate. For the rulebook I cited nothing, and every threshold is labelled as an assumption.
