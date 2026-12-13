@@ -1,0 +1,24 @@
+# Every value here is an ASSUMPTION unless a rules/registry.yaml row cites it.
+# Code reads these. Gate code contains no magic numbers.
+
+ead_inr: 200000                # midpoint of the Rs 1.05–2.75 lakh band (assumption)
+coupon: 0.105                  # assumption, not a scheme rate
+avg_outstanding_fraction: 0.55 # assumption
+opex_fraction_of_ead: 0.015    # assumption
+officer_hour_inr: 900          # assumption: internal loaded cost, range 700–1200
+dscr_floor: 1.25               # internal policy until rules/registry.yaml says otherwise
+
+prior_alpha: 3                 # Beta(3, 47): 6% prior, weight 50 files (assumption)
+prior_beta: 47
+
+pd_by_band:                    # ILLUSTRATIVE. The method is the claim, not these levels.
+  A: 0.010
+  B: 0.035
+  C: 0.080
+  D: 0.180
+  E: 0.350
+
+miss_given_default: 0.40       # assumption: share of files that default
+lgd_given_that_default: 0.50   # assumption: loss given default used in halt test
+
+named_human: "credit.officer"  # the system recommends; this name signs
