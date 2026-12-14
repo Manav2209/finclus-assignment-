@@ -47,6 +47,7 @@ def freeze(outcome, reason, gates, receipts, facts, numbers, halt, cps, flags, l
         "signed_by": None,
         "named_human_required": named_human,
         "model_versions_consulted": model_versions_consulted,
+        "facts": plain(facts),
         "conflicts": list(conflicts),
         "checks": list(checks),
         "assumptions_sha": assumptions_sha,

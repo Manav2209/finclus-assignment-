@@ -14,8 +14,8 @@ def show(title, record):
     h = record["halt"]
     print(f"halt    : p={h['p_undetected']}  crossover={h['crossover']:.4f}  tripped={h['tripped']}")
     for c in record["conflicts"]:
-        print(f"conflict: {c['field']}  {c['fact_a']['doc_id']} ({c['fact_a']['as_of']}) vs "
-              f"{c['fact_b']['doc_id']} ({c['fact_b']['as_of']})  rule={c['rule_id']}")
+        print(f"conflict: {c['field']}  {c['fact_a'].get('doc_id')} ({c['fact_a'].get('as_of')}) vs "
+              f"{c['fact_b'].get('doc_id')} ({c['fact_b'].get('as_of')})  rule={c['rule_id']}")
     missing = [r for r in record["receipts"] if r["state"] != "performed"]
     for r in missing:
         print(f"receipt : {r['check_id']} {r['state']} ({r['reason']})")

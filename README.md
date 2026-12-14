@@ -53,10 +53,12 @@ The model-version record is empty because no code path reads model claims. That 
 | A2 Identity | P2 | yes | KYC, bureau vs statement, optional GST corroboration |
 | A3 Title and charges | P3 | yes | CERSAI search, title gap, subsidy letter, valuation |
 | A4 Techno-economics | P4 | yes | DPR fields, project cost recompute |
-| A5 Disagreement | cross | designed, not built | conflicts are currently raised inline by the runner |
-| A6 Memo | P6 | not built | would draft text after the decision is frozen |
+| A5 Disagreement | cross | yes (minimal) | resolves same-field conflicts: R1 class precedence, R4 one-witness, R5 unresolved to unknown |
+| A6 Memo | P6 | yes | renders the memo from the frozen record only |
 
 A2 and A3 call sources through `core/sources.py`. Sources are stubbed in the generator. A timeout returns a `not_performed` receipt and a `None` value, never an empty list.
+
+**Officer review.** `core/review.py` closes the loop: only outcomes that require a human (`halt_for_human`, `recommend_sanction`, `recommend_conditional_sanction`) can be reviewed; a decline cannot. The officer approves, rejects, or overrides (an override requires a note). The review is a separate record that preserves the original `decision_hash` — the system never signs, and the tranche is never released. `python -m demo.review` shows a halt being reviewed and signed.
 
 ## 4. The gates
 
@@ -105,9 +107,13 @@ The crossover moves with the officer cost. At Rs 2,000 the crossover is 2,000 / 
 
 Five rules, in order: class (instrument over derived over narrative), registry over copy, recency only within a class and only with a supersession pointer, lineage independence (same source counts once), and otherwise unknown with both facts kept.
 
-Implemented: the bureau-versus-statement case, as a **finding**, not a winner. The conflict record holds both facts, both doc ids, both dates, and the rule. The rule id is `NOT_A_PRECEDENCE` because the two documents answer different questions: existence and servicing. The title-gap case is a missing fact, so it becomes a CP. The valuation-versus-guidance case uses the lower figure for LGD.
+Implemented in `core/disagreement.py`, inside the binder, so a conflict can never silently overwrite a fact:
 
-Not implemented: a general R1 to R5 resolver, and supersession pointers. Any recency claim currently returns unknown.
+**R4** — two claims with the same `doc_id` are one witness; the same value twice is corroboration, not conflict. **R1** — different evidence classes: instrument beats derived, and the precedence is recorded in `flags` (`r1_class_precedence`). **R5** — same class, different values, different documents: unresolved, the fact becomes `None` (unknown), both values are kept for the human, and the conflict is in the record. A document disagreeing with itself is flagged `inconsistent_source` and becomes unknown — it is never resolved by picking a side.
+
+Worked cases, all tested: two witnesses disagree on `valuation_inr` → P5 unknown, halt, both facts on the screen; an instrument claim outranks a derived one and the fact records it; a duplicated value from two documents is corroboration and changes nothing.
+
+Not implemented: supersession pointers (R3), so any recency claim currently resolves to unknown; registry-vs-copy as a distinct class (R2); lineage hashing on claims (only `doc_id` identifies a witness).
 
 ## 8. Silent failure and budget
 
@@ -129,7 +135,8 @@ Monitoring after ship, not built: the share of receipts that are `not_performed`
 
 ## 10. Where it broke
 
-- **Not built:** agent A5 (general conflict resolver), A6 (memo), supersession pointers, lineage-independence enforcement, and the 6-minute recording.
+- **Not built:** supersession pointers (R3), registry-vs-copy as a distinct precedence class (R2), lineage hashing on claims (a witness is currently its `doc_id`), and the 6-minute recording.
+- **Memo scope:** A6 renders the memo of the *frozen* decision. In `demo.review` the memo shows `signed: None` because it was drafted before the officer review — the review is a separate record on top of the frozen hash. That separation is deliberate; a memo that updated after signing would be a second, moving version of the truth.
 - **Check coverage:** all 23 checks have evidence paths, and the happy file is 23/23 clear. Enforcement is in code: a validator refuses any `recommend_*` outcome while a mandatory check is open. `demo/presets.py` has a `coverage` preset (`insurance_noted=False`) that shows the refusal. Known nuance, stated because it is a judgement: two checks (`title_chain_continuous`, `subsidy_letter`) are classified conditional — curable by a condition precedent — and may stay open exactly when P3 has listed the CP.
 - **Assumptions doing the work:** the PD levels, the 0.05 timeout probability, the officer cost, the haircuts, the coupon and the subsidy. Change any of them and the bands and the halt move. The method is defended; the levels are not.
 - **Doc inconsistency:** the plan doc `03_M2_risk_halt.md` shows LGD 35% for bands A to C. The code uses the cover-based grid, which you approved. The plan doc needs updating before it is quoted.
@@ -139,10 +146,11 @@ Monitoring after ship, not built: the share of receipts that are `not_performed`
 ## 11. Files
 
 - `assumptions.yaml`: every number the code uses, labelled.
-- `core/`: halt, financials, gates, bind, sources, checks, decision, ledger, types.
+- `core/`: halt, financials, gates, bind, disagreement, sources, checks, review, decision, ledger, types.
+- `agents/`: A1 to A4, plus A6 (memo). A5 lives in `core/disagreement.py` because it works inside the binder, not as a separate stage.
 - `core/checks.py`: the 23-row check table, evaluated on every run. Each row is `performed`, `not_performed` or `not_configured`, classified `mandatory` or `conditional`, and its result is `clear`, `adverse` or `open`. A row is clear only when its evidence was performed. This lives in code, not `checks/registry.yaml`, so the table cannot drift from what the runner checks. `validate_recommendation()` blocks any recommendation with an open mandatory check.
 - `agents/`: A1 to A4.
 - `swarm/run.py`: the phase-ordered runner.
 - `synthetic/generate.py`: the parameterised file generator. Presets live in `demo/presets.py`, not in decision code, and a test enforces that.
-- `tests/`: 60 tests, unittest, no network.
-- `demo/`: three commands for the recording.
+- `tests/`: 73 tests, unittest, no network.
+- `demo/`: four commands — happy, refuse, review (the officer signs), change_threshold.

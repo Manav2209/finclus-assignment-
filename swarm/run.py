@@ -1,4 +1,4 @@
-from agents import a1_intake, a2_identity, a3_title, a4_techno
+from agents import a1_intake, a2_identity, a3_title, a4_techno, a6_memo
 from core.bind import bind_facts
 from core.checks import evaluate, validate_recommendation
 from core.decision import freeze
@@ -117,7 +117,9 @@ def run(case, a=None, extra_claims=()):
         claims.extend(new_claims)
         receipts.extend(new_receipts)
         ledger.log("machine", "agent_finished", agent=agent_id)
-        return bind_facts(claims)
+        facts, flags, field_conflicts = bind_facts(claims)
+        conflicts.extend(field_conflicts)
+        return facts, flags
 
     gate_fns = {
         "P1": lambda f: p1_eligibility(f),
@@ -208,4 +210,5 @@ def run(case, a=None, extra_claims=()):
         checks=checks,
         assumptions_sha=assumptions_sha,
     )
+    record["memo"] = a6_memo.run(record)
     return record
