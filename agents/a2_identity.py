@@ -14,6 +14,7 @@ def run(case):
 
     claims = [
         make_claim("A2", "identity_established", kyc["pan_gst_match"], "d_kyc", "instrument"),
+        make_claim("A2", "beneficial_owner", kyc["beneficial_owner"], "d_kyc", "instrument"),
         make_claim("A2", "undisclosed_liability", undisclosed, "d_bureau", "derived"),
     ]
     return claims, [r_bureau, r_gst]

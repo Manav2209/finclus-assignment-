@@ -6,6 +6,7 @@ PASS = "pass"
 PASS_WITH_CP = "pass_with_cp"
 FAIL = "fail"
 UNKNOWN = "unknown"
+REFER_HUMAN = "refer_human"
 SKIPPED = "skipped"
 
 
@@ -19,7 +20,7 @@ class GateResult:
 
     @property
     def blocking(self):
-        return self.status in (FAIL, UNKNOWN)
+        return self.status in (FAIL, UNKNOWN, REFER_HUMAN)
 
 
 def _need(facts, keys):
@@ -97,7 +98,7 @@ def p5_risk(facts, a):
         )
     if band in ("C", "D"):
         return GateResult(
-            "P5", FAIL,
+            "P5", REFER_HUMAN,
             [f"Band {band}: referred to a named human with a draft memo. Not an auto-decision."],
         )
     return GateResult("P5", PASS)

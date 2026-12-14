@@ -1,6 +1,6 @@
 from agents import a1_intake, a2_identity, a3_title, a4_techno
 from core.bind import bind_facts
-from core.checks import evaluate
+from core.checks import evaluate, validate_recommendation
 from core.decision import freeze
 from core.financials import (
     band_from_score, cover_ratio, dscr_stressed, expected_loss, gross_interest,
@@ -10,8 +10,10 @@ from core.gates import (
     SKIPPED, GateResult, p1_eligibility, p2_identity, p3_collateral, p4_appraisal,
     p5_risk, p6_sanction, p7_servicing,
 )
-from core.halt import crossover, load_assumptions, loss_if_wrong_pass, should_halt
+from core.halt import ASSUMPTIONS_PATH, crossover, load_assumptions, loss_if_wrong_pass, should_halt
 from core.ledger import Ledger
+
+import hashlib
 
 GATE_IDS = ["P1", "P2", "P3", "P4", "P5", "P6", "P7"]
 STAGES = [
@@ -161,8 +163,19 @@ def run(case, a=None, extra_claims=()):
 
     cps = gates["P3"].conditions_precedent if "P3" in gates else []
 
+    numbers = _numbers(facts, a) if facts.get("band") and facts.get("lgd") is not None else {}
+    numbers.setdefault("band", facts.get("band"))
+
+    gate_list = [_gate_dict(gates.get(gid, GateResult(gid, SKIPPED))) for gid in GATE_IDS]
+    checks = evaluate(receipts, facts, set(gates), numbers, a)
+
     if stop is None:
-        if cps:
+        blockers = validate_recommendation(checks, cps)
+        if blockers:
+            outcome = "halt_for_human"
+            reason = ("Coverage incomplete. Mandatory checks not clear: "
+                      + ", ".join(blockers) + ".")
+        elif cps:
             outcome = "recommend_conditional_sanction"
             reason = "Recommended with conditions precedent. The tranche stays blocked until each is met."
         else:
@@ -176,11 +189,7 @@ def run(case, a=None, extra_claims=()):
         outcome = "decline" if g.decline else "halt_for_human"
         reason = " ".join(g.reasons)
 
-    numbers = _numbers(facts, a) if facts.get("band") and facts.get("lgd") is not None else {}
-    numbers.setdefault("band", facts.get("band"))
-
-    gate_list = [_gate_dict(gates.get(gid, GateResult(gid, SKIPPED))) for gid in GATE_IDS]
-    checks = evaluate(receipts, facts, set(gates), numbers, a)
+    assumptions_sha = hashlib.sha256(ASSUMPTIONS_PATH.read_bytes()).hexdigest()[:12]
 
     record = freeze(
         outcome=outcome,
@@ -197,5 +206,6 @@ def run(case, a=None, extra_claims=()):
         named_human=a["named_human"],
         conflicts=conflicts,
         checks=checks,
+        assumptions_sha=assumptions_sha,
     )
     return record

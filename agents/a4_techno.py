@@ -14,6 +14,7 @@ DPR_FIELDS = (
 def run(case):
     dpr = case["data"]["dpr"]
     claims = [make_claim("A4", f, dpr[f], "d_dpr", "derived") for f in DPR_FIELDS]
+    claims.append(make_claim("A4", "insurance_noted", dpr["insurance_noted"], "d_dpr", "instrument"))
 
     recompute_ok = sum(dpr["line_items"]) == dpr["project_cost_figures"] == dpr["project_cost_words"]
     claims.append(

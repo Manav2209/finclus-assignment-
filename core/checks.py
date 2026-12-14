@@ -26,10 +26,12 @@ CHECKS = [
      lambda f, n, a: True),
     ("bureau_statement_reconcile", "P2", "Bureau and statement reconciled", "bureau_pulled",
      lambda f, n, a: _none_or(f.get("undisclosed_liability"), lambda v: not v)),
-    ("beneficial_owner_named", "P2", "Beneficial owner named", None, None),
+    ("beneficial_owner_named", "P2", "Beneficial owner named", None,
+     lambda f, n, a: _none_or(f.get("beneficial_owner"), bool)),
     ("title_chain_continuous", "P3", "Title chain has no gap", None,
      lambda f, n, a: _none_or(f.get("title_gap_years"), lambda v: v == 0)),
-    ("encumbrance_search", "P3", "Encumbrance register searched", None, None),
+    ("encumbrance_search", "P3", "Encumbrance register searched and clear", None,
+     lambda f, n, a: _none_or(f.get("encumbrance_cleared"), bool)),
     ("cersai_search", "P3", "CERSAI charge search performed", "cersai_search",
      lambda f, n, a: True),
     ("valuation_present", "P3", "Valuation on file", None,
@@ -48,7 +50,8 @@ CHECKS = [
      lambda f, n, a: _none_or(f.get("subsidy_letter_present"), bool)),
     ("offtake_or_contract", "P4", "Offtake or contract tie-up stated", None,
      lambda f, n, a: _none_or(f.get("contracted_revenue_pct"), lambda v: True)),
-    ("insurance_noted", "P4", "Insurance status noted", None, None),
+    ("insurance_noted", "P4", "Insurance status noted", None,
+     lambda f, n, a: _none_or(f.get("insurance_noted"), bool)),
     ("scorecard_complete", "P5", "All six scorecard inputs present", None,
      lambda f, n, a: _none_or(f.get("score"), lambda v: True)),
     ("el_vs_interest", "P5", "Expected loss covered by a year of interest", None,
@@ -61,12 +64,41 @@ CHECKS = [
 
 CHECK_IDS = [row[0] for row in CHECKS]
 
+MANDATORY = "mandatory"
+CONDITIONAL = "conditional"
+
+# Conditional checks are curable by a condition precedent: open is acceptable
+# exactly when P3 has listed the CP. Everything else is mandatory and blocks
+# any automatic recommendation while it is not clear.
+CONDITIONAL_CHECKS = {"title_chain_continuous", "subsidy_letter"}
+
+
+def classification_of(check_id):
+    return CONDITIONAL if check_id in CONDITIONAL_CHECKS else MANDATORY
+
+
+def validate_recommendation(checks, cps):
+    """Return the mandatory check_ids that block an automatic recommendation.
+    An open conditional check is allowed only while its condition precedent is
+    listed. It is never coerced to clear."""
+    cps_open = bool(cps)
+    blockers = []
+    for c in checks:
+        if c["result"] == CLEAR:
+            continue
+        if classification_of(c["check_id"]) == MANDATORY:
+            blockers.append(c["check_id"])
+        elif not cps_open:
+            blockers.append(c["check_id"])
+    return blockers
+
 
 def evaluate(receipts, facts, reached, numbers, a):
     by_source = {r["check_id"]: r for r in receipts}
     rows = []
     for check_id, gate, question, source, fn in CHECKS:
-        row = {"check_id": check_id, "gate": gate, "question": question, "source": source}
+        row = {"check_id": check_id, "gate": gate, "question": question, "source": source,
+               "classification": classification_of(check_id)}
         if fn is None:
             row.update(state=NOT_CONFIGURED, result=OPEN, reason="no evidence path in this build")
         elif gate not in reached:

@@ -1,15 +1,22 @@
 import unittest
 
-from core.checks import CHECK_IDS, CLEAR, NOT_CONFIGURED, NOT_PERFORMED, OPEN, PERFORMED
+from core.checks import (
+    CHECK_IDS, CLEAR, CONDITIONAL, MANDATORY, NOT_CONFIGURED, NOT_PERFORMED, OPEN, PERFORMED,
+    validate_recommendation,
+)
 from demo.presets import PRESETS
 from swarm.run import run
 from synthetic.generate import generate
 
-EXPECTED_NOT_CONFIGURED = {"beneficial_owner_named", "encumbrance_search", "insurance_noted"}
+EXPECTED_NOT_CONFIGURED = set()
 
 
 def checks_of(**overrides):
     return run(generate(**{**PRESETS["happy"], **overrides}))["checks"]
+
+
+def checks_run(**overrides):
+    return run(generate(**{**PRESETS["happy"], **overrides}))
 
 
 def by_id(rows):
@@ -33,16 +40,44 @@ class CheckTable(unittest.TestCase):
             if r["result"] == CLEAR:
                 self.assertEqual(r["state"], PERFORMED, r["check_id"])
 
-    def test_not_configured_rows_are_never_clear(self):
-        rows = by_id(checks_of())
-        for cid in EXPECTED_NOT_CONFIGURED:
-            self.assertEqual(rows[cid]["state"], NOT_CONFIGURED)
-            self.assertEqual(rows[cid]["result"], OPEN)
+    def test_no_check_is_left_unconfigured(self):
+        rows = checks_of()
+        unconfigured = [r["check_id"] for r in rows if r["state"] == NOT_CONFIGURED]
+        self.assertEqual(unconfigured, [])
 
-    def test_happy_file_clears_every_configured_check(self):
+    def test_happy_file_clears_all_23(self):
         rows = by_id(checks_of())
         not_clear = {cid for cid, r in rows.items() if r["result"] != CLEAR}
-        self.assertEqual(not_clear, EXPECTED_NOT_CONFIGURED)
+        self.assertEqual(not_clear, set())
+
+    def test_every_row_carries_a_classification(self):
+        for r in checks_of():
+            self.assertIn(r["classification"], (MANDATORY, CONDITIONAL))
+
+    def test_only_cp_curable_checks_are_conditional(self):
+        conditional = {r["check_id"] for r in checks_of() if r["classification"] == CONDITIONAL}
+        self.assertEqual(conditional, {"title_chain_continuous", "subsidy_letter"})
+
+    def test_validator_blocks_open_mandatory_checks(self):
+        rows = [
+            {"check_id": "pan_gst_match", "result": CLEAR},
+            {"check_id": "insurance_noted", "result": OPEN},
+            {"check_id": "subsidy_letter", "result": OPEN},
+        ]
+        self.assertEqual(validate_recommendation(rows, cps=[]),
+                         ["insurance_noted", "subsidy_letter"])
+        self.assertEqual(validate_recommendation(rows, cps=["letter on file"]),
+                         ["insurance_noted"])
+
+    def test_insurance_gap_blocks_the_recommendation(self):
+        r = checks_run(insurance_noted=False)
+        self.assertEqual(r["outcome"], "halt_for_human")
+        self.assertIn("Coverage incomplete", r["reason"])
+        self.assertIn("insurance_noted", r["reason"])
+
+    def test_recommendation_never_coerces_an_open_check_to_clear(self):
+        r = checks_run(insurance_noted=None)
+        self.assertEqual(r["outcome"], "halt_for_human")
 
     def test_timeout_shows_as_not_performed_with_reason(self):
         rows = by_id(checks_of(timeouts=("cersai",)))

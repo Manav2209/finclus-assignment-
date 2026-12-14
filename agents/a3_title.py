@@ -15,6 +15,7 @@ def run(case):
             "d_cersai", "instrument",
         ),
         make_claim("A3", "title_gap_years", title["title_gap_years"], "d_title", "instrument"),
+        make_claim("A3", "encumbrance_cleared", title["encumbrance_cleared"], "d_title", "instrument"),
         make_claim("A3", "subsidy_letter_present", subsidy["present"], "d_subsidy", "instrument"),
         make_claim("A3", "valuation_inr", valuation["valuation_inr"], "d_valuation", "derived"),
         make_claim("A3", "guidance_inr", valuation["guidance_inr"], "d_valuation", "derived"),

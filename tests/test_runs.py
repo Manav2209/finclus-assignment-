@@ -65,6 +65,12 @@ class Runs(unittest.TestCase):
         self.assertNotIn("no adverse", json.dumps(r, default=str).lower())
         self.assertNotIn("A4", agents_run(r))
 
+    def test_band_c_with_covered_price_is_referred_not_failed(self):
+        r = go("band_c")
+        self.assertEqual(r["band"], "C")
+        self.assertEqual(gate(r, "P5")["status"], "refer_human")
+        self.assertEqual(r["outcome"], "halt_for_human")
+
     def test_band_d_is_referred_and_expected_loss_is_18000(self):
         r = go("band_d")
         self.assertEqual(r["band"], "D")
@@ -88,6 +94,7 @@ class Runs(unittest.TestCase):
         self.assertEqual(passed["outcome"], "recommend_sanction")
         self.assertTrue(halted["halt"]["tripped"])
         self.assertFalse(passed["halt"]["tripped"])
+        self.assertNotEqual(halted["decision_hash"], passed["decision_hash"])
 
     def test_same_case_gives_same_hash(self):
         self.assertEqual(go("happy")["decision_hash"], go("happy")["decision_hash"])

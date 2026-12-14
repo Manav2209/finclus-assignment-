@@ -6,12 +6,13 @@ Gates that stop, a determinism line with tests, and a refusal the system can exp
 
 ## Build next week
 
-1. **Open the sources and fill `rules/registry.yaml`.** Each row gets a URL and a date I actually read. Priority: the priority-sector and agri-infrastructure eligibility rules, the subvention terms, and the DSCR policy. Until then, every regulatory claim stays an assumption.
-2. **Build A5 as a real resolver.** Conflicts currently halt with a fixed rule. Add the five-rule precedence, the supersession pointers, and lineage counting. Test each rule with a worked example.
-3. **Build A6 after the freeze.** A template memo built from the decision record. No model prose.
-4. **Check the scorecard against data.** Run the time-split out-of-sample test, the rank-ordering bootstrap and PSI, on real historical files with consent. Refit the PD levels only if the data can support it.
-5. **Fix the plan doc.** `03_M2_risk_halt.md` still shows the flat 35% LGD. Align it with the cover-based grid.
-6. **Measure touch time.** Record human versus machine actions per file in the ledger so the officer-hours claim is measured, not assumed.
+1. **Build A5 before A6.** Its best case: valuer says Rs 8 lakh, DPR says Rs 10 lakh, guidance says Rs 7 lakh. A5 keeps all three facts with sources, applies the approved policy (lower of valuation and guidance for LGD), and explains which value the decision used. It never silently overwrites. Then A6 generates the structured memo — borrower, project, financials, risk score, EL, collateral, open conditions, adverse findings, recommendation — from the frozen decision record only.
+2. **Source-specific halt table.** Today every source timeout uses one 5% probability. The honest version distinguishes identity risk (GST), liability risk (bureau), security risk (CERSAI) and LGD uncertainty (valuation), with a different `p` and treatment per source. Keep the single crossover arithmetic; vary only the source-level p.
+3. **Beta-Binomial PD module.** `PD = (alpha + defaults) / (alpha + beta + observations)` per band, with a credible interval and a calibration date. It does not make the estimates reliable — there is still no data — but it makes updating them transparent when defaults arrive.
+4. **Evidence extraction layer.** Today the generator hands agents structured fields directly. The real pipeline is OCR → classification → claims with value, unit, document_id, page, source_text, verification status → deterministic recompute → a verified evidence ledger. Every fact traceable to a page.
+5. **Reliability work.** Failure injection, human-override tracking, consent-withdrawal handling, and structured observability: the not_performed rate, the suspiciously clean rate, and the override rate.
+6. **Fix the plan doc.** `03_M2_risk_halt.md` still shows the flat 35% LGD. Align it with the cover-based grid.
+7. **Measure touch time.** Record human versus machine actions per file in the ledger so the officer-hours claim is measured, not assumed.
 
 ## Delete
 

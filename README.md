@@ -33,6 +33,7 @@ What enforces it:
 - `core/bind.py` turns claims into facts. It drops any claim that carries a `model_version`, a `confidence`, instruction-like text, a narrative source, or a failed recompute. Dropped claims are listed in `flags`.
 - Missing values stay `None`, which means unknown. Unknown is never coerced to pass.
 - `core/decision.py` refuses to freeze a recommendation if any model version was consulted.
+- The decision hash covers the outcome, numbers, gate statuses, facts, receipts, halt probability, conflicts, the 23 checks, and the SHA-256 of `assumptions.yaml`. Change any assumption and the hash moves, so months later you can say which assumption version produced which number.
 
 Proof, in the tests:
 
@@ -65,9 +66,11 @@ Seven gates, P1 to P7. Each returns `pass`, `pass_with_cp`, `fail`, `unknown` or
 - P2 identity: a bureau facility the statement does not show as serviced halts, and is surfaced as a finding.
 - P3 collateral: a missing subsidy letter or a title gap is a condition precedent (`pass_with_cp`), not a halt. This is the "halting is worse" case.
 - P4 appraisal: stressed DSCR below the floor declines. Unknown inputs halt.
-- P5 risk: band E declines. Bands C and D go to a human. Expected loss not covered by a year of interest halts.
-- P6 sanction: a named human must be set in config.
+- **P5 risk:** band E declines. Bands C and D return `refer_human` — a distinct status from `fail`, used when the price covers the expected loss but the band still needs a human. When the price does not cover expected loss, it is a `fail`.
+- P6 sanction: a named human must be set in config. The system recommends; it never records an approval.
 - P7 servicing: any open CP keeps the tranche blocked. The build never releases a tranche, because disbursement is out of scope.
+
+**Coverage enforcement.** Every check is classified `mandatory` or `conditional`. Conditional checks (title gap, subsidy letter) may stay open only while P3 has listed their condition precedent — an open CP is a priced option, not a failure. Before any `recommend_*` outcome is frozen, a validator requires every mandatory check to be clear. If one is open, the outcome becomes `halt_for_human` with the named checks in the reason. The happy file is 23/23 clear; set `insurance_noted=False` and the recommendation is refused even though every gate passed.
 
 ## 5. Risk: what I refused to model, and what I built
 
@@ -127,7 +130,7 @@ Monitoring after ship, not built: the share of receipts that are `not_performed`
 ## 10. Where it broke
 
 - **Not built:** agent A5 (general conflict resolver), A6 (memo), supersession pointers, lineage-independence enforcement, and the 6-minute recording.
-- **Check coverage:** every run prints the 23-row table. Three rows have no evidence path in this build (`beneficial_owner_named`, `encumbrance_search`, `insurance_noted`) and show as `not_configured`. The happy file still recommends sanction with those three open. That conflicts with the rule "auto-pass only when every check is clear". Open decision: enforce the rule (happy would halt) or relabel the rule. Do not present the happy demo as a clean 23/23.
+- **Check coverage:** all 23 checks have evidence paths, and the happy file is 23/23 clear. Enforcement is in code: a validator refuses any `recommend_*` outcome while a mandatory check is open. `demo/presets.py` has a `coverage` preset (`insurance_noted=False`) that shows the refusal. Known nuance, stated because it is a judgement: two checks (`title_chain_continuous`, `subsidy_letter`) are classified conditional — curable by a condition precedent — and may stay open exactly when P3 has listed the CP.
 - **Assumptions doing the work:** the PD levels, the 0.05 timeout probability, the officer cost, the haircuts, the coupon and the subsidy. Change any of them and the bands and the halt move. The method is defended; the levels are not.
 - **Doc inconsistency:** the plan doc `03_M2_risk_halt.md` shows LGD 35% for bands A to C. The code uses the cover-based grid, which you approved. The plan doc needs updating before it is quoted.
 - **Weakest jobs:** calibration and the regulatory rulebook. For calibration I refused to fit and validate. For the rulebook I cited nothing, and every threshold is labelled as an assumption.
@@ -137,9 +140,9 @@ Monitoring after ship, not built: the share of receipts that are `not_performed`
 
 - `assumptions.yaml`: every number the code uses, labelled.
 - `core/`: halt, financials, gates, bind, sources, checks, decision, ledger, types.
-- `core/checks.py`: the 23-row check table, evaluated on every run. Each row is `performed`, `not_performed` or `not_configured`, and its result is `clear`, `adverse` or `open`. A row is clear only when its evidence was performed. This lives in code, not `checks/registry.yaml`, so the table cannot drift from what the runner checks.
+- `core/checks.py`: the 23-row check table, evaluated on every run. Each row is `performed`, `not_performed` or `not_configured`, classified `mandatory` or `conditional`, and its result is `clear`, `adverse` or `open`. A row is clear only when its evidence was performed. This lives in code, not `checks/registry.yaml`, so the table cannot drift from what the runner checks. `validate_recommendation()` blocks any recommendation with an open mandatory check.
 - `agents/`: A1 to A4.
 - `swarm/run.py`: the phase-ordered runner.
 - `synthetic/generate.py`: the parameterised file generator. Presets live in `demo/presets.py`, not in decision code, and a test enforces that.
-- `tests/`: 54 tests, unittest, no network.
+- `tests/`: 60 tests, unittest, no network.
 - `demo/`: three commands for the recording.
